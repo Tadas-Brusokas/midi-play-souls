@@ -1,0 +1,9 @@
+# dependencies / build output
+node_modules/
+dist/
+
+# local stuff not part of the app
+instruments/
+loopMIDI-installer/
+image.png
+*.zip

@@ -1,0 +1,58 @@
+{
+  "name": "playsouls",
+  "version": "1.0.0",
+  "description": "MIDI autoplayer for Soul's Remnant instruments — virtual MIDI keyboard or simulated key presses",
+  "author": "Tadas Brusokas",
+  "license": "MIT",
+  "main": "main.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tadas-Brusokas/midi-play-souls.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "@tonejs/midi": "^2.0.28"
+  },
+  "build": {
+    "appId": "com.tadasbrusokas.playsouls",
+    "productName": "PlaySouls",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**",
+      "renderer/**",
+      "helper/**",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "helper/**"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "PlaySouls-${version}-portable.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "PlaySouls-${version}-setup.exe",
+      "shortcutName": "PlaySouls"
+    }
+  }
+}

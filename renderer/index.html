@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'" />
+  <title>PlaySouls</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">🎵 PlaySouls</div>
+    <div class="target-bar">
+      <select id="outputMode" title="How notes are delivered to the game">
+        <option value="midi">🎹 MIDI keyboard (best)</option>
+        <option value="keys">⌨ Keyboard keys</option>
+      </select>
+      <span id="midiControls">
+        <select id="midiPortSelect" title="Virtual MIDI port (install loopMIDI)"></select>
+        <button id="refreshMidi" title="Refresh MIDI ports">⟳</button>
+        <label class="fit-label" title="Fold notes into the game's octave range (-1..2)">
+          <input type="checkbox" id="fitRange" checked /> fit range
+        </label>
+      </span>
+      <span id="keyControls" hidden>
+        <select id="windowSelect" title="Game window"></select>
+        <button id="refreshWindows" title="Refresh window list">⟳</button>
+        <select id="modeSelect" title="How keys are sent">
+          <option value="post">Shadow mode (background)</option>
+          <option value="input">Focused mode (game must be active)</option>
+        </select>
+      </span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel songs">
+      <div class="panel-head">
+        <span>Songs</span>
+        <span class="spacer"></span>
+        <input id="search" type="text" placeholder="Search…" />
+        <button id="chooseFolder" title="Change song folder">📁</button>
+        <button id="reload" title="Rescan folder">⟳</button>
+      </div>
+      <div id="songList" class="list"></div>
+    </section>
+
+    <section class="panel queue">
+      <div class="panel-head">
+        <span>Queue</span>
+        <span class="spacer"></span>
+        <button id="clearQueue">Clear</button>
+      </div>
+      <div id="queueList" class="list"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="now">
+      <div id="nowTitle">Nothing loaded</div>
+      <div id="nowInfo" class="dim"></div>
+    </div>
+    <div class="transport">
+      <button id="btnPrev" title="Restart / previous">⏮</button>
+      <button id="btnPlay" class="big" title="Play / pause (F9)">▶</button>
+      <button id="btnStop" title="Stop (F10)">⏹</button>
+      <button id="btnNext" title="Next in queue (F11)">⏭</button>
+    </div>
+    <div class="progress-row">
+      <span id="timeCur" class="time">0:00</span>
+      <div id="progressBar" class="progress"><div id="progressFill"></div></div>
+      <span id="timeTotal" class="time">0:00</span>
+    </div>
+    <div class="speed-row">
+      <label>Speed <span id="speedVal">1.00×</span></label>
+      <input id="speed" type="range" min="0.5" max="1.5" step="0.05" value="1" />
+      <span class="dim hint">F9 play/pause · F10 stop · F11 next — work while the game is focused</span>
+    </div>
+  </footer>
+
+  <script src="midiplayer.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
