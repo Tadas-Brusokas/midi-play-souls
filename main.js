@@ -121,6 +121,7 @@ ipcMain.handle('player:play', () => player.play());
 // The minigame needs notes played the instant the user hits a lane key.
 let manualOct = 0;
 let manualTimers = [];
+const manualHeld = new Map(); // vk -> pending keyUp timer for a note key
 const manualPress = (vk, at, holdMs) => {
   manualTimers.push(setTimeout(() => keyio.keyDown(vk), at));
   manualTimers.push(setTimeout(() => keyio.keyUp(vk), at + holdMs));
@@ -129,6 +130,7 @@ ipcMain.handle('manual:start', () => {
   player.stopInternal();
   manualTimers.forEach(clearTimeout);
   manualTimers = [];
+  manualHeld.clear();
   // normalize game octave to 0: hammer Z to the floor, one X up
   manualOct = 0;
   let t = 0;
@@ -149,12 +151,32 @@ ipcMain.handle('manual:tap', (e, midis, durMs) => {
   }
   const hold = Math.max(60, Math.min(durMs || 150, 800));
   const vks = new Set(midis.map(m => NOTE_VK[(fold(m) - RANGE_LOW) % 12]));
-  for (const vk of vks) manualPress(vk, delay, hold);
-  if (manualTimers.length > 400) manualTimers = manualTimers.filter(() => true).slice(-100);
+  for (const vk of vks) {
+    // fast retrigger: the key may still be held from a previous tap — the game
+    // ignores a keydown on an already-held key, silently losing the note.
+    // Release it now, cancel its stale keyUp, and re-press after a short gap.
+    let at = delay;
+    const pending = manualHeld.get(vk);
+    if (pending) {
+      clearTimeout(pending);
+      manualHeld.delete(vk);
+      keyio.keyUp(vk);
+      at = delay + 12;
+    }
+    manualTimers.push(setTimeout(() => keyio.keyDown(vk), at));
+    const upTimer = setTimeout(() => {
+      if (manualHeld.get(vk) === upTimer) manualHeld.delete(vk);
+      keyio.keyUp(vk);
+    }, at + hold);
+    manualTimers.push(upTimer);
+    manualHeld.set(vk, upTimer);
+  }
+  if (manualTimers.length > 400) manualTimers = manualTimers.slice(-100);
 });
 ipcMain.handle('manual:stop', () => {
   manualTimers.forEach(clearTimeout);
   manualTimers = [];
+  manualHeld.clear();
   return keyio.releaseAll();
 });
 ipcMain.handle('player:pause', () => player.pause());

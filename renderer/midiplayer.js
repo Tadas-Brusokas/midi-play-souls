@@ -48,9 +48,13 @@ class MidiOutPlayer {
   }
 
   // Immediate chord for guitar mode: noteOn now, noteOff after durMs.
+  // Fast same-pitch retriggers are common in speedy songs: if the pitch is
+  // still sounding from a previous tap, cut it first and cancel its pending
+  // noteOff, otherwise that stale noteOff would silence the new note.
   tap(midis, durMs, vel, fitRange, transpose) {
     if (!this.out) return;
     const out = this.out;
+    if (!this._tapOffs) this._tapOffs = new Map(); // pitch -> pending off timer
     const v = Math.min(127, Math.max(1, Math.round(vel || 100)));
     const played = new Set();
     for (let m of midis) {
@@ -58,17 +62,27 @@ class MidiOutPlayer {
       if (fitRange) { while (m < 48) m += 12; while (m > 95) m -= 12; }
       if (m < 0 || m > 127 || played.has(m)) continue;
       played.add(m);
+      const pending = this._tapOffs.get(m);
+      if (pending) {
+        clearTimeout(pending);
+        this._tapOffs.delete(m);
+        try { out.send([0x80, m, 0]); } catch (e) {}
+      }
       try { out.send([0x90, m, v]); } catch (e) {}
     }
-    setTimeout(() => {
-      for (const m of played) { try { out.send([0x80, m, 0]); } catch (e) {} }
-    }, Math.max(60, Math.min(durMs || 150, 1500)));
+    const hold = Math.max(60, Math.min(durMs || 150, 1500));
+    for (const m of played) {
+      this._tapOffs.set(m, setTimeout(() => {
+        this._tapOffs.delete(m);
+        try { out.send([0x80, m, 0]); } catch (e) {}
+      }, hold));
+    }
   }
 
   // fitRange: fold notes into the game's playable octaves (-1..2 => MIDI 48..95)
   load(notes, transpose, fitRange) {
     this.stop();
-    const evs = [];
+    const recs = [];
     for (const n of notes) {
       let m = n.midi + (fitRange ? transpose : 0);
       if (fitRange) {
@@ -78,8 +92,23 @@ class MidiOutPlayer {
       if (m < 0 || m > 127) continue;
       const vel = Math.min(127, Math.max(1, Math.round((n.velocity || 0.8) * 127)));
       const dur = Math.max(n.duration || 0.1, 0.05);
-      evs.push({ t: n.time, on: 1, m, vel });
-      evs.push({ t: n.time + dur - 0.005, on: 0, m, vel: 0 });
+      recs.push({ m, on: n.time, off: n.time + dur - 0.005, vel });
+    }
+    // same-pitch notes must not overlap (folding can collide pitches too):
+    // truncate each note's off to just before the next note-on of that pitch
+    recs.sort((a, b) => a.on - b.on);
+    const lastOfPitch = new Map();
+    for (const r of recs) {
+      const prev = lastOfPitch.get(r.m);
+      if (prev && prev.off > r.on - 0.01) {
+        prev.off = Math.max(prev.on + 0.02, r.on - 0.01);
+      }
+      lastOfPitch.set(r.m, r);
+    }
+    const evs = [];
+    for (const r of recs) {
+      evs.push({ t: r.on, on: 1, m: r.m, vel: r.vel });
+      evs.push({ t: Math.max(r.off, r.on + 0.02), on: 0, m: r.m, vel: 0 });
     }
     // note-offs before note-ons at equal times so retriggers work
     evs.sort((a, b) => a.t - b.t || a.on - b.on);
