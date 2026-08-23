@@ -6,7 +6,9 @@ class Minigame {
     this.LANES = 4;
     this.KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
     this.KEY_LABELS = ['D', 'F', 'J', 'K'];
-    this.LANE_COLORS = ['#4caf50', '#e5533d', '#c9a24b', '#3f8cff'];
+    this.COLOR_POOL = ['#4caf50', '#e5533d', '#c9a24b', '#3f8cff',
+                       '#9c5fd4', '#2bbfa8', '#e08c3a', '#d44f8e'];
+    this.LANE_COLORS = this.COLOR_POOL.slice(0, 4);
     this.HIT_WINDOW = 130;   // ms
     this.PERFECT_WINDOW = 55;
     this.APPROACH = 1400;    // ms from top of highway to hit line
@@ -26,17 +28,41 @@ class Minigame {
     this._resize = () => this._fitCanvas();
   }
 
+  static keyLabel(code) {
+    if (code.startsWith('Key')) return code.slice(3);
+    if (code.startsWith('Digit')) return code.slice(5);
+    if (code.startsWith('Numpad')) return 'N' + code.slice(6);
+    const map = {
+      Semicolon: ';', Comma: ',', Period: '.', Slash: '/', Quote: "'",
+      BracketLeft: '[', BracketRight: ']', Backslash: '\\', Backquote: '`',
+      Minus: '-', Equal: '=', Space: '␣',
+      ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
+      ShiftLeft: 'Sh', ShiftRight: 'Sh', ControlLeft: 'Ctl', AltLeft: 'Alt',
+    };
+    return map[code] || code.slice(0, 3);
+  }
+
   // callbacks: { tap(midis, durMs), wrong(midi, durMs), closed(), hasNext(), next() }
-  open(songName, notes, speed, callbacks) {
+  // keys: array of KeyboardEvent.code, one per lane (4-8 lanes)
+  open(songName, notes, speed, callbacks, keys) {
     this.callbacks = callbacks;
     this.songName = songName;
     this.rawNotes = notes;
     this.speed = speed || 1;
+    if (keys && keys.length >= 2) {
+      this.KEYS = [...keys];
+      this.LANES = keys.length;
+      this.KEY_LABELS = keys.map(Minigame.keyLabel);
+      this.LANE_COLORS = this.COLOR_POOL.slice(0, this.LANES);
+      this.laneFlash = new Array(this.LANES).fill(0);
+      this.laneHeld = new Array(this.LANES).fill(false);
+    }
     this._buildChart(notes, this.speed);
     this.open_ = true;
 
     document.getElementById('minigame').hidden = false;
     document.getElementById('mgTitle').textContent = songName;
+    document.getElementById('mgKeysLabel').textContent = this.KEY_LABELS.join(' ');
     this.canvas = document.getElementById('mgCanvas');
     this.ctx = this.canvas.getContext('2d');
     this._fitCanvas();
@@ -87,15 +113,18 @@ class Minigame {
         p.dur = Math.max(p.dur, g.dur);
       } else merged.push(g);
     }
-    // lane by pitch quartile of each event's top note
+    // lane by rank of each event's top note among the song's distinct pitches,
+    // so every pitch keeps a consistent lane and all lanes get used
     const tops = merged.map(g => Math.max(...g.midis)).sort((a, b) => a - b);
     this.pitchLo = tops[0] || 60;
     this.pitchHi = tops[tops.length - 1] || 72;
-    const q = i => tops[Math.min(tops.length - 1, Math.floor(tops.length * i / 4))];
-    const q1 = q(1), q2 = q(2), q3 = q(3);
+    const uniq = [...new Set(tops)];
+    const laneOf = new Map();
+    uniq.forEach((p, i) => {
+      laneOf.set(p, Math.min(this.LANES - 1, Math.floor(i * this.LANES / uniq.length)));
+    });
     this.chart = merged.map(g => {
-      const top = Math.max(...g.midis);
-      const lane = top < q1 ? 0 : top < q2 ? 1 : top < q3 ? 2 : 3;
+      const lane = laneOf.get(Math.max(...g.midis)) || 0;
       return {
         t: (g.time / speed) * 1000,
         durMs: Math.min((g.dur / speed) * 1000, 1500),
@@ -111,7 +140,7 @@ class Minigame {
     if (!this.canvas) return;
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    this.cw = Math.min(520, rect.width - 20);
+    this.cw = Math.min(88 * this.LANES + 30, rect.width - 20);
     this.ch = rect.height - 20;
     this.canvas.style.width = this.cw + 'px';
     this.canvas.style.height = this.ch + 'px';
@@ -200,20 +229,21 @@ class Minigame {
     }
 
     // key caps
+    const capR = Math.min(22, laneW * 0.36);
     for (let i = 0; i < this.LANES; i++) {
       const cx = laneW * i + laneW / 2;
       const cy = this.hitY + 45;
       ctx.beginPath();
-      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+      ctx.arc(cx, cy, capR, 0, Math.PI * 2);
       ctx.fillStyle = this.laneHeld[i] ? this.LANE_COLORS[i] : 'rgba(34,34,47,0.9)';
       ctx.fill();
       ctx.strokeStyle = this.LANE_COLORS[i];
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.fillStyle = this.laneHeld[i] ? '#14141c' : '#e6e6f0';
-      ctx.font = 'bold 16px "Segoe UI"';
+      ctx.font = 'bold ' + Math.round(capR * 0.72) + 'px "Segoe UI"';
       ctx.textAlign = 'center';
-      ctx.fillText(this.KEY_LABELS[i], cx, cy + 6);
+      ctx.fillText(this.KEY_LABELS[i], cx, cy + capR * 0.28);
     }
 
     // popups

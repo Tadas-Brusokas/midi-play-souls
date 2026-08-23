@@ -56,7 +56,9 @@ You only do this once. If you skip it, use ⌨ **Keyboard keys** mode instead.
 
 Tick **🎸 Guitar mode** (bottom bar) and playing a song opens a rhythm minigame instead of autoplaying — you perform the song yourself:
 
-- Notes fall down **4 lanes**; hit **D F J K** as they cross the gold line
+- Notes fall down **4–8 lanes** (pick the difficulty in the *keys* dropdown); defaults are home-row layouts (4K = `D F J K`, up to 8K = `A S D F J K L ;`)
+- Rebind any lane via the **⚙** button — click a lane, press the key you want; bindings are saved per difficulty
+- Hit the lane keys as notes cross the gold line
 - **On time** → the real note or chord sounds in the game (±130 ms window, ±55 ms counts as *perfect*)
 - **Stray press** (no note there) → a random wrong note plays in-game, for everyone to hear
 - **Miss** → silence, and your combo breaks

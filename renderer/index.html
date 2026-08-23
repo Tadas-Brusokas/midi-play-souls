@@ -73,9 +73,17 @@
     <div class="speed-row">
       <label>Speed <span id="speedVal">1.00×</span></label>
       <input id="speed" type="range" min="0.5" max="1.5" step="0.05" value="1" />
-      <label class="fit-label" title="Play songs yourself, guitar-hero style: hit D F J K as notes reach the line">
+      <label class="fit-label" title="Play songs yourself, guitar-hero style: hit the lane keys as notes reach the line">
         <input type="checkbox" id="guitarMode" /> 🎸 Guitar mode
       </label>
+      <select id="mgLanes" title="Guitar mode difficulty — number of lanes/keys">
+        <option value="4">4 keys</option>
+        <option value="5">5 keys</option>
+        <option value="6">6 keys</option>
+        <option value="7">7 keys</option>
+        <option value="8">8 keys</option>
+      </select>
+      <button id="mgKeysBtn" title="Configure guitar mode key bindings">⚙</button>
       <span class="dim hint">F9 play/pause · F10 stop · F11 next — work while the game is focused</span>
     </div>
   </footer>
@@ -93,7 +101,19 @@
       <canvas id="mgCanvas"></canvas>
       <div id="mgMsg" hidden></div>
     </div>
-    <div class="mg-help dim">Hit <b>D F J K</b> when notes reach the gold line — good hits play the real song in game, stray presses play a wrong note · Esc = pause</div>
+    <div class="mg-help dim">Hit <b id="mgKeysLabel">D F J K</b> when notes reach the gold line — good hits play the real song in game, stray presses play a wrong note · Esc = pause</div>
+  </div>
+
+  <div id="mgSettings" hidden>
+    <div class="mg-settings-box">
+      <div class="mg-msg-title">Guitar keys</div>
+      <div class="mg-msg-line dim">Click a lane, then press the key you want for it</div>
+      <div id="mgBindRow"></div>
+      <div class="mg-msg-buttons">
+        <button id="mgBindReset">Reset defaults</button>
+        <button id="mgBindClose">Done</button>
+      </div>
+    </div>
   </div>
 
   <script src="midiplayer.js"></script>

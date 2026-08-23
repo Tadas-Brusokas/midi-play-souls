@@ -244,6 +244,81 @@ $('clearQueue').onclick = () => { queue = []; renderQueue(); };
 // ---------- guitar minigame ----------
 let mgTranspose = 0;
 
+// osu!mania-style home-row layouts per lane count
+const GH_DEFAULT_KEYS = {
+  4: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'],
+  5: ['KeyD', 'KeyF', 'KeyG', 'KeyJ', 'KeyK'],
+  6: ['KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL'],
+  7: ['KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyJ', 'KeyK', 'KeyL'],
+  8: ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'],
+};
+
+function guitarLanes() {
+  const n = parseInt($('mgLanes').value, 10);
+  return n >= 4 && n <= 8 ? n : 4;
+}
+
+function guitarKeys() {
+  const n = guitarLanes();
+  try {
+    const a = JSON.parse(localStorage.getItem('guitarKeys' + n));
+    if (Array.isArray(a) && a.length === n && a.every(x => typeof x === 'string' && x)) return a;
+  } catch (e) {}
+  return [...GH_DEFAULT_KEYS[n]];
+}
+
+function saveGuitarKeys(keys) {
+  localStorage.setItem('guitarKeys' + keys.length, JSON.stringify(keys));
+}
+
+// key bindings dialog
+let bindListen = null; // lane index currently capturing, or null
+function renderBindings() {
+  const row = $('mgBindRow');
+  row.innerHTML = '';
+  const keys = guitarKeys();
+  keys.forEach((code, i) => {
+    const b = document.createElement('button');
+    b.textContent = bindListen === i ? '…' : Minigame.keyLabel(code);
+    b.style.borderColor = bindListen === i ? '' : minigame.COLOR_POOL[i];
+    if (bindListen === i) b.classList.add('listening');
+    b.title = code;
+    b.onclick = () => { bindListen = i; renderBindings(); };
+    row.appendChild(b);
+  });
+}
+
+function bindCapture(e) {
+  if ($('mgSettings').hidden || bindListen === null) return;
+  if (e.code === 'Escape') { bindListen = null; renderBindings(); return; }
+  e.preventDefault();
+  e.stopPropagation();
+  const keys = guitarKeys();
+  const other = keys.indexOf(e.code);
+  if (other >= 0 && other !== bindListen) keys[other] = keys[bindListen]; // swap on duplicate
+  keys[bindListen] = e.code;
+  saveGuitarKeys(keys);
+  bindListen = bindListen + 1 < keys.length ? bindListen + 1 : null; // step to next lane
+  renderBindings();
+}
+window.addEventListener('keydown', bindCapture, true);
+
+$('mgKeysBtn').onclick = () => {
+  bindListen = null;
+  renderBindings();
+  $('mgSettings').hidden = false;
+};
+$('mgBindClose').onclick = () => { bindListen = null; $('mgSettings').hidden = true; };
+$('mgBindReset').onclick = () => {
+  localStorage.removeItem('guitarKeys' + guitarLanes());
+  bindListen = null;
+  renderBindings();
+};
+$('mgLanes').onchange = () => {
+  localStorage.setItem('guitarLanes', $('mgLanes').value);
+  if (!$('mgSettings').hidden) { bindListen = null; renderBindings(); }
+};
+
 function mgTap(midis, durMs) {
   if (outputMode === 'midi') midiPlayer.tap(midis, durMs, 100, $('fitRange').checked, mgTranspose);
   else window.api.manualTap(midis, durMs);
@@ -276,20 +351,24 @@ async function startMinigame(s) {
     renderSongs();
     setNow(s.name, '🎸 guitar mode');
     const speed = parseFloat($('speed').value) || 1;
-    minigame.open(s.name, notes, speed, {
-      tap: mgTap,
-      wrong: (midi, durMs) => mgTap([midi], durMs),
-      closed: () => { if (outputMode === 'keys') window.api.manualStop(); },
-      hasNext: () => queue.length > 0,
-      next: () => {
-        const n = queue.shift();
-        renderQueue();
-        startMinigame(n);
-      },
-    });
+    minigame.open(s.name, notes, speed, mgCallbacks(), guitarKeys());
   } catch (e) {
     setNow(s.name, '⚠ ' + (e.message || e).replace(/^.*Error: /, ''));
   }
+}
+
+function mgCallbacks() {
+  return {
+    tap: mgTap,
+    wrong: (midi, durMs) => mgTap([midi], durMs),
+    closed: () => { if (outputMode === 'keys') window.api.manualStop(); },
+    hasNext: () => queue.length > 0,
+    next: () => {
+      const n = queue.shift();
+      renderQueue();
+      startMinigame(n);
+    },
+  };
 }
 
 // ---------- playback ----------
@@ -399,6 +478,8 @@ $('guitarMode').onchange = () => {
   window.api.setMode($('modeSelect').value);
   if (localStorage.getItem('fitRange') === '0') $('fitRange').checked = false;
   if (localStorage.getItem('guitarMode') === '1') $('guitarMode').checked = true;
+  const gl = localStorage.getItem('guitarLanes');
+  if (gl && GH_DEFAULT_KEYS[gl]) $('mgLanes').value = gl;
   const speed = localStorage.getItem('speed');
   if (speed) {
     $('speed').value = speed;

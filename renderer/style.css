@@ -190,3 +190,43 @@ footer {
 .mg-msg-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
 .mg-help { text-align: center; padding: 8px; }
 .mg-help b { color: var(--accent2); }
+
+/* ---- guitar key bindings dialog ---- */
+#mgSettings {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(12, 12, 18, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#mgSettings[hidden] { display: none; }
+.mg-settings-box {
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 24px 32px;
+  text-align: center;
+  max-width: 560px;
+}
+#mgBindRow {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 16px 0 4px;
+  flex-wrap: wrap;
+}
+#mgBindRow button {
+  width: 52px;
+  height: 52px;
+  font-size: 16px;
+  font-weight: 700;
+  border-width: 2px;
+}
+#mgBindRow button.listening {
+  border-color: var(--accent2);
+  color: var(--accent2);
+  animation: mgpulse 0.8s infinite alternate;
+}
+@keyframes mgpulse { from { background: var(--panel2); } to { background: #3a3350; } }
