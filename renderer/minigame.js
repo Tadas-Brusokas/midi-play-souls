@@ -59,7 +59,7 @@ class Minigame {
       this.laneFlash = new Array(this.LANES).fill(0);
       this.laneHeld = new Array(this.LANES).fill(false);
     }
-    this._buildChart(notes, this.speed);
+    this._buildChart(notes);
     this.open_ = true;
 
     document.getElementById('minigame').hidden = false;
@@ -93,7 +93,7 @@ class Minigame {
     this._updateHud();
   }
 
-  _buildChart(notes, speed) {
+  _buildChart(notes) {
     // group into chords (40ms window), then merge anything closer than 80ms
     // so the chart stays humanly playable
     const sorted = [...notes].sort((a, b) => a.time - b.time);
@@ -127,9 +127,10 @@ class Minigame {
     });
     this.chart = merged.map(g => {
       const lane = laneOf.get(Math.max(...g.midis)) || 0;
+      // times stay raw (speed 1); playback speed is applied by the clock in _now()
       return {
-        t: (g.time / speed) * 1000,
-        durMs: Math.min((g.dur / speed) * 1000, 1500),
+        t: g.time * 1000,
+        durMs: Math.min(g.dur * 1000, 1500),
         midis: g.midis,
         lane,
         hit: false, missed: false, judged: false,
@@ -152,8 +153,17 @@ class Minigame {
     this.hitY = this.ch - 90;
   }
 
+  // current song time in ms; the wall clock advances it at `speed` rate
   _now() {
-    return performance.now() - this.anchor - this.pausedTotal;
+    return (performance.now() - this.anchor - this.pausedTotal) * this.speed;
+  }
+
+  setSpeed(s) {
+    s = Math.max(0.25, Math.min(3, s));
+    const ref = this.paused ? this.pauseStart : performance.now();
+    const st = (ref - this.anchor - this.pausedTotal) * this.speed;
+    this.speed = s;
+    this.anchor = ref - this.pausedTotal - st / s;
   }
 
   _loop() {
@@ -239,7 +249,7 @@ class Minigame {
 
     // notes
     const v = this.hitY / this.APPROACH; // px per ms
-    const noteH = 18;
+    const noteH = 24;
     const cullPad = circles ? R + 6 : noteH;
     for (const n of this.chart) {
       if (n.hit) continue;
@@ -313,7 +323,7 @@ class Minigame {
       ctx.fillStyle = '#e0be6e';
       ctx.font = 'bold 42px "Segoe UI"';
       ctx.textAlign = 'center';
-      ctx.fillText(Math.ceil(-now / 1000), w / 2, h / 3);
+      ctx.fillText(Math.ceil(-now / this.speed / 1000), w / 2, h / 3);
     }
   }
 
@@ -366,7 +376,7 @@ class Minigame {
       this.maxCombo = Math.max(this.maxCombo, this.combo);
       this.score += (perfect ? 150 : 100) * (1 + Math.min(this.combo, 50) / 50);
       this._popup(lane, perfect ? 'perfect!' : 'good', perfect ? '#e0be6e' : '#4caf50');
-      if (this.callbacks.tap) this.callbacks.tap(best.midis, best.durMs);
+      if (this.callbacks.tap) this.callbacks.tap(best.midis, best.durMs / this.speed);
     } else {
       // no note there: butcher the song with a random wrong note
       this.wrongs++;

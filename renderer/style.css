@@ -164,6 +164,7 @@ footer {
 .mg-stat { color: var(--dim); font-size: 13px; }
 .mg-stat b { color: var(--text); font-size: 15px; }
 .mg-combo { color: var(--accent2); font-weight: 600; min-width: 90px; }
+#mgSpeed { width: 110px; accent-color: var(--accent); }
 .mg-stage {
   flex: 1;
   position: relative;

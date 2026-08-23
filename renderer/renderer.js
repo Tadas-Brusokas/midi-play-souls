@@ -452,12 +452,19 @@ $('progressBar').onclick = ev => {
   ctl.seek(((ev.clientX - r.left) / r.width) * duration);
 };
 
-$('speed').oninput = () => {
-  const v = parseFloat($('speed').value);
+function applySpeed(v) {
+  v = Math.max(0.5, Math.min(1.5, v || 1));
+  $('speed').value = v;
   $('speedVal').textContent = v.toFixed(2) + '×';
+  $('mgSpeed').value = v;
+  $('mgSpeedVal').textContent = v.toFixed(2) + '×';
   ctl.setSpeed(v);
+  if (minigame.open_) minigame.setSpeed(v);
   localStorage.setItem('speed', String(v));
-};
+}
+$('speed').oninput = () => applySpeed(parseFloat($('speed').value));
+$('mgSpeed').oninput = () => applySpeed(parseFloat($('mgSpeed').value));
+$('mgSpeed').onchange = () => $('mgSpeed').blur(); // give the keyboard back to the lanes
 
 window.api.onHotkey(k => {
   if (minigame.open_) {
@@ -486,11 +493,7 @@ $('guitarMode').onchange = () => {
   if (gl && GH_DEFAULT_KEYS[gl]) $('mgLanes').value = gl;
   if (localStorage.getItem('guitarStyle') === 'circles') $('mgStyle').value = 'circles';
   const speed = localStorage.getItem('speed');
-  if (speed) {
-    $('speed').value = speed;
-    $('speedVal').textContent = parseFloat(speed).toFixed(2) + '×';
-    ctl.setSpeed(parseFloat(speed));
-  }
+  if (speed) applySpeed(parseFloat(speed));
   renderQueue();
   await loadSongs();
   await refreshMidiPorts();
