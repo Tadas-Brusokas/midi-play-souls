@@ -141,3 +141,52 @@ footer {
 .speed-row { display: flex; align-items: center; gap: 10px; }
 .speed-row input[type="range"] { width: 160px; accent-color: var(--accent); }
 .hint { margin-left: auto; }
+
+/* ---- guitar minigame overlay ---- */
+#minigame {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(12, 12, 18, 0.97);
+  display: flex;
+  flex-direction: column;
+}
+#minigame[hidden] { display: none; }
+.mg-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+#mgTitle { font-weight: 600; color: var(--accent2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-stat { color: var(--dim); font-size: 13px; }
+.mg-stat b { color: var(--text); font-size: 15px; }
+.mg-combo { color: var(--accent2); font-weight: 600; min-width: 90px; }
+.mg-stage {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+#mgCanvas { border-radius: 8px; }
+#mgMsg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 24px 36px;
+  text-align: center;
+  min-width: 260px;
+}
+.mg-msg-title { font-size: 26px; font-weight: 700; color: var(--accent2); margin-bottom: 12px; }
+.mg-msg-line { color: var(--text); margin: 4px 0; }
+.mg-msg-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+.mg-help { text-align: center; padding: 8px; }
+.mg-help b { color: var(--accent2); }

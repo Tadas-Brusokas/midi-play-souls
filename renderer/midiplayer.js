@@ -47,6 +47,24 @@ class MidiOutPlayer {
     if (this.access) this.access.onstatechange = cb;
   }
 
+  // Immediate chord for guitar mode: noteOn now, noteOff after durMs.
+  tap(midis, durMs, vel, fitRange, transpose) {
+    if (!this.out) return;
+    const out = this.out;
+    const v = Math.min(127, Math.max(1, Math.round(vel || 100)));
+    const played = new Set();
+    for (let m of midis) {
+      m = m + (fitRange ? transpose : 0);
+      if (fitRange) { while (m < 48) m += 12; while (m > 95) m -= 12; }
+      if (m < 0 || m > 127 || played.has(m)) continue;
+      played.add(m);
+      try { out.send([0x90, m, v]); } catch (e) {}
+    }
+    setTimeout(() => {
+      for (const m of played) { try { out.send([0x80, m, 0]); } catch (e) {} }
+    }, Math.max(60, Math.min(durMs || 150, 1500)));
+  }
+
   // fitRange: fold notes into the game's playable octaves (-1..2 => MIDI 48..95)
   load(notes, transpose, fitRange) {
     this.stop();

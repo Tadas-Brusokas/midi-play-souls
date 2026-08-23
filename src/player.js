@@ -317,4 +317,4 @@ class Player extends EventEmitter {
   }
 }
 
-module.exports = { Player, chooseTranspose, RANGE_LOW, RANGE_HIGH };
+module.exports = { Player, chooseTranspose, RANGE_LOW, RANGE_HIGH, NOTE_VK, VK_Z, VK_X };

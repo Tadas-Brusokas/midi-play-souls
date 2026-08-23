@@ -52,6 +52,18 @@ You only do this once. If you skip it, use ⌨ **Keyboard keys** mode instead.
 - **Speed** — 0.5× to 1.5× live speed control.
 - **fit range** — folds notes into the game's 4 octaves (−1 to 2) and auto-transposes each song to lose as few notes as possible. Untick to send the raw MIDI range.
 
+## 🎸 Guitar mode (optional minigame)
+
+Tick **🎸 Guitar mode** (bottom bar) and playing a song opens a rhythm minigame instead of autoplaying — you perform the song yourself:
+
+- Notes fall down **4 lanes**; hit **D F J K** as they cross the gold line
+- **On time** → the real note or chord sounds in the game (±130 ms window, ±55 ms counts as *perfect*)
+- **Stray press** (no note there) → a random wrong note plays in-game, for everyone to hear
+- **Miss** → silence, and your combo breaks
+- Score with combo multiplier, accuracy, rank (S–D), Esc to pause/restart/quit, and a *Next song* button when a queue is waiting
+- Lanes follow the melody: low pitches on the left, high on the right. The **Speed** slider also slows the chart down — practice at 0.5×
+- Works with MIDI mode and keyboard *Shadow* mode (keyboard *Focused* mode is blocked in the minigame — it would steal your D F J K presses)
+
 ### Keyboard-keys mode notes
 
 - Select the game window in the top-right dropdown (auto-detected if the game is running).

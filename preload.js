@@ -10,6 +10,9 @@ contextBridge.exposeInMainWorld('api', {
   chooseFolder: () => ipcRenderer.invoke('songs:chooseFolder'),
 
   getNotes: p => ipcRenderer.invoke('songs:notes', p),
+  manualStart: () => ipcRenderer.invoke('manual:start'),
+  manualTap: (midis, durMs) => ipcRenderer.invoke('manual:tap', midis, durMs),
+  manualStop: () => ipcRenderer.invoke('manual:stop'),
   load: p => ipcRenderer.invoke('player:load', p),
   play: () => ipcRenderer.invoke('player:play'),
   pause: () => ipcRenderer.invoke('player:pause'),

@@ -7,6 +7,7 @@ let playState = 'idle';
 let duration = 0;
 
 const midiPlayer = new MidiOutPlayer();
+const minigame = new Minigame();
 let outputMode = localStorage.getItem('outputMode') || 'midi';
 
 // ---------- helpers ----------
@@ -240,8 +241,60 @@ function renderQueue() {
 
 $('clearQueue').onclick = () => { queue = []; renderQueue(); };
 
+// ---------- guitar minigame ----------
+let mgTranspose = 0;
+
+function mgTap(midis, durMs) {
+  if (outputMode === 'midi') midiPlayer.tap(midis, durMs, 100, $('fitRange').checked, mgTranspose);
+  else window.api.manualTap(midis, durMs);
+}
+
+async function startMinigame(s) {
+  try {
+    // silence both autoplay backends first
+    window.api.stop();
+    midiPlayer.stop();
+    if (outputMode === 'midi') {
+      if (!midiPlayer.out) {
+        setNow(s.name, '⚠ No MIDI port — run loopMIDI and press ⟳');
+        return;
+      }
+    } else {
+      if (!$('windowSelect').value) {
+        setNow(s.name, '⚠ Select the game window first (top right)');
+        return;
+      }
+      if ($('modeSelect').value === 'input') {
+        setNow(s.name, '⚠ Guitar mode needs Shadow mode (Focused mode would steal your D F J K presses)');
+        return;
+      }
+      await window.api.manualStart();
+    }
+    const { notes, transpose } = await window.api.getNotes(s.path);
+    mgTranspose = transpose;
+    current = s;
+    renderSongs();
+    setNow(s.name, '🎸 guitar mode');
+    const speed = parseFloat($('speed').value) || 1;
+    minigame.open(s.name, notes, speed, {
+      tap: mgTap,
+      wrong: (midi, durMs) => mgTap([midi], durMs),
+      closed: () => { if (outputMode === 'keys') window.api.manualStop(); },
+      hasNext: () => queue.length > 0,
+      next: () => {
+        const n = queue.shift();
+        renderQueue();
+        startMinigame(n);
+      },
+    });
+  } catch (e) {
+    setNow(s.name, '⚠ ' + (e.message || e).replace(/^.*Error: /, ''));
+  }
+}
+
 // ---------- playback ----------
 async function playSong(s) {
+  if ($('guitarMode').checked) return startMinigame(s);
   try {
     if (outputMode === 'midi') {
       if (!midiPlayer.out) {
@@ -324,10 +377,19 @@ $('speed').oninput = () => {
 };
 
 window.api.onHotkey(k => {
+  if (minigame.open_) {
+    if (k === 'stop') minigame.close();
+    return;
+  }
   if (k === 'playpause') $('btnPlay').onclick();
   else if (k === 'stop') $('btnStop').onclick();
   else if (k === 'next') $('btnNext').onclick();
 });
+
+$('mgQuit').onclick = () => minigame.close();
+$('guitarMode').onchange = () => {
+  localStorage.setItem('guitarMode', $('guitarMode').checked ? '1' : '0');
+};
 
 // ---------- init ----------
 (async () => {
@@ -336,6 +398,7 @@ window.api.onHotkey(k => {
   if (mode) $('modeSelect').value = mode;
   window.api.setMode($('modeSelect').value);
   if (localStorage.getItem('fitRange') === '0') $('fitRange').checked = false;
+  if (localStorage.getItem('guitarMode') === '1') $('guitarMode').checked = true;
   const speed = localStorage.getItem('speed');
   if (speed) {
     $('speed').value = speed;

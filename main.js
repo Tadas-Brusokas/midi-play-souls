@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { Midi } = require('@tonejs/midi');
 const { KeyIO } = require('./src/keyio');
-const { Player, chooseTranspose } = require('./src/player');
+const { Player, chooseTranspose, RANGE_LOW, NOTE_VK, VK_Z, VK_X } = require('./src/player');
 
 let win;
 const keyio = new KeyIO();
@@ -116,6 +116,47 @@ ipcMain.handle('songs:notes', (e, filePath) => {
   return { notes, transpose: chooseTranspose(notes) };
 });
 ipcMain.handle('player:play', () => player.play());
+
+// ---- manual (guitar-mode) taps for the keyboard backend ----
+// The minigame needs notes played the instant the user hits a lane key.
+let manualOct = 0;
+let manualTimers = [];
+const manualPress = (vk, at, holdMs) => {
+  manualTimers.push(setTimeout(() => keyio.keyDown(vk), at));
+  manualTimers.push(setTimeout(() => keyio.keyUp(vk), at + holdMs));
+};
+ipcMain.handle('manual:start', () => {
+  player.stopInternal();
+  manualTimers.forEach(clearTimeout);
+  manualTimers = [];
+  // normalize game octave to 0: hammer Z to the floor, one X up
+  manualOct = 0;
+  let t = 0;
+  for (let i = 0; i < 4; i++) { manualPress(VK_Z, t, 15); t += 35; }
+  manualPress(VK_X, t, 15);
+  return t + 60; // ms until the game is in a known octave
+});
+ipcMain.handle('manual:tap', (e, midis, durMs) => {
+  if (!midis || !midis.length) return;
+  const fold = m => { while (m < 48) m += 12; while (m > 95) m -= 12; return m; };
+  // switch to the octave of the first note; fold the rest into that layer
+  const oct = Math.floor((fold(midis[0]) - RANGE_LOW) / 12) - 1;
+  let delay = 0;
+  if (oct !== manualOct) {
+    const vk = oct > manualOct ? VK_X : VK_Z;
+    for (let i = 0; i < Math.abs(oct - manualOct); i++) { manualPress(vk, delay, 15); delay += 35; }
+    manualOct = oct;
+  }
+  const hold = Math.max(60, Math.min(durMs || 150, 800));
+  const vks = new Set(midis.map(m => NOTE_VK[(fold(m) - RANGE_LOW) % 12]));
+  for (const vk of vks) manualPress(vk, delay, hold);
+  if (manualTimers.length > 400) manualTimers = manualTimers.filter(() => true).slice(-100);
+});
+ipcMain.handle('manual:stop', () => {
+  manualTimers.forEach(clearTimeout);
+  manualTimers = [];
+  return keyio.releaseAll();
+});
 ipcMain.handle('player:pause', () => player.pause());
 ipcMain.handle('player:resume', () => player.resume());
 ipcMain.handle('player:stop', () => player.stop());

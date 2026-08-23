@@ -73,11 +73,31 @@
     <div class="speed-row">
       <label>Speed <span id="speedVal">1.00×</span></label>
       <input id="speed" type="range" min="0.5" max="1.5" step="0.05" value="1" />
+      <label class="fit-label" title="Play songs yourself, guitar-hero style: hit D F J K as notes reach the line">
+        <input type="checkbox" id="guitarMode" /> 🎸 Guitar mode
+      </label>
       <span class="dim hint">F9 play/pause · F10 stop · F11 next — work while the game is focused</span>
     </div>
   </footer>
 
+  <div id="minigame" hidden>
+    <div class="mg-top">
+      <span id="mgTitle"></span>
+      <span class="spacer"></span>
+      <span class="mg-stat">Score <b id="mgScore">0</b></span>
+      <span class="mg-stat">Acc <b id="mgAcc">100%</b></span>
+      <span id="mgCombo" class="mg-combo"></span>
+      <button id="mgQuit" title="Quit (Esc for pause)">✕</button>
+    </div>
+    <div class="mg-stage">
+      <canvas id="mgCanvas"></canvas>
+      <div id="mgMsg" hidden></div>
+    </div>
+    <div class="mg-help dim">Hit <b>D F J K</b> when notes reach the gold line — good hits play the real song in game, stray presses play a wrong note · Esc = pause</div>
+  </div>
+
   <script src="midiplayer.js"></script>
+  <script src="minigame.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>
