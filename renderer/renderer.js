@@ -318,6 +318,10 @@ $('mgLanes').onchange = () => {
   localStorage.setItem('guitarLanes', $('mgLanes').value);
   if (!$('mgSettings').hidden) { bindListen = null; renderBindings(); }
 };
+$('mgStyle').onchange = () => {
+  localStorage.setItem('guitarStyle', $('mgStyle').value);
+  if (minigame.open_) minigame.style = $('mgStyle').value; // takes effect immediately
+};
 
 function mgTap(midis, durMs) {
   if (outputMode === 'midi') midiPlayer.tap(midis, durMs, 100, $('fitRange').checked, mgTranspose);
@@ -351,7 +355,7 @@ async function startMinigame(s) {
     renderSongs();
     setNow(s.name, '🎸 guitar mode');
     const speed = parseFloat($('speed').value) || 1;
-    minigame.open(s.name, notes, speed, mgCallbacks(), guitarKeys());
+    minigame.open(s.name, notes, speed, mgCallbacks(), guitarKeys(), $('mgStyle').value);
   } catch (e) {
     setNow(s.name, '⚠ ' + (e.message || e).replace(/^.*Error: /, ''));
   }
@@ -480,6 +484,7 @@ $('guitarMode').onchange = () => {
   if (localStorage.getItem('guitarMode') === '1') $('guitarMode').checked = true;
   const gl = localStorage.getItem('guitarLanes');
   if (gl && GH_DEFAULT_KEYS[gl]) $('mgLanes').value = gl;
+  if (localStorage.getItem('guitarStyle') === 'circles') $('mgStyle').value = 'circles';
   const speed = localStorage.getItem('speed');
   if (speed) {
     $('speed').value = speed;

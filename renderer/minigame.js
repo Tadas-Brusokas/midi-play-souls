@@ -44,11 +44,13 @@ class Minigame {
 
   // callbacks: { tap(midis, durMs), wrong(midi, durMs), closed(), hasNext(), next() }
   // keys: array of KeyboardEvent.code, one per lane (4-8 lanes)
-  open(songName, notes, speed, callbacks, keys) {
+  // style: 'bars' (falling rectangles) or 'circles' (osu-style: align circle onto ring)
+  open(songName, notes, speed, callbacks, keys, style) {
     this.callbacks = callbacks;
     this.songName = songName;
     this.rawNotes = notes;
     this.speed = speed || 1;
+    this.style = style === 'circles' ? 'circles' : 'bars';
     if (keys && keys.length >= 2) {
       this.KEYS = [...keys];
       this.LANES = keys.length;
@@ -204,27 +206,74 @@ class Minigame {
       }
     }
 
-    // hit line
-    ctx.fillStyle = '#e0be6e';
-    ctx.fillRect(0, this.hitY - 2, w, 4);
+    const circles = this.style === 'circles';
+    const R = Math.min(laneW * 0.34, 24); // circle-style note radius
+
+    // hit line (subtle in circle style, where the rings mark the target)
+    if (circles) {
+      ctx.fillStyle = 'rgba(224,190,110,0.25)';
+      ctx.fillRect(0, this.hitY - 1, w, 2);
+    } else {
+      ctx.fillStyle = '#e0be6e';
+      ctx.fillRect(0, this.hitY - 2, w, 4);
+    }
+
+    // target rings: align the falling circle onto the ring for a perfect hit
+    if (circles) {
+      for (let i = 0; i < this.LANES; i++) {
+        const cx = laneW * i + laneW / 2;
+        // ring lights up while a hittable note is inside the timing window
+        let active = false;
+        for (const n of this.chart) {
+          if (n.judged || n.lane !== i) continue;
+          if (Math.abs(n.t - now) <= this.HIT_WINDOW) { active = true; break; }
+          if (n.t - now > this.HIT_WINDOW) break;
+        }
+        ctx.beginPath();
+        ctx.arc(cx, this.hitY, R + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = active ? this.LANE_COLORS[i] : this._rgba(this.LANE_COLORS[i], 0.45);
+        ctx.lineWidth = active ? 4 : 2.5;
+        ctx.stroke();
+      }
+    }
 
     // notes
     const v = this.hitY / this.APPROACH; // px per ms
     const noteH = 18;
+    const cullPad = circles ? R + 6 : noteH;
     for (const n of this.chart) {
       if (n.hit) continue;
       const y = this.hitY - (n.t - now) * v;
-      if (y < -noteH || y > h + noteH) continue;
-      const x = laneW * n.lane + laneW * 0.14;
-      const nw = laneW * 0.72;
-      ctx.fillStyle = n.missed ? '#55555f' : this.LANE_COLORS[n.lane];
-      this._roundRect(ctx, x, y - noteH / 2, nw, noteH, 6);
-      ctx.fill();
+      if (y < -cullPad || y > h + cullPad) continue;
+      const color = n.missed ? '#55555f' : this.LANE_COLORS[n.lane];
+      let labelX, labelY;
+      if (circles) {
+        const cx = laneW * n.lane + laneW / 2;
+        ctx.beginPath();
+        ctx.arc(cx, y, R, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, y, R, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        labelX = cx;
+        labelY = y + 4;
+      } else {
+        const x = laneW * n.lane + laneW * 0.14;
+        const nw = laneW * 0.72;
+        ctx.fillStyle = color;
+        this._roundRect(ctx, x, y - noteH / 2, nw, noteH, 6);
+        ctx.fill();
+        labelX = x + nw / 2;
+        labelY = y + 4;
+      }
       if (n.midis.length > 1 && !n.missed) {
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
         ctx.font = 'bold 11px "Segoe UI"';
         ctx.textAlign = 'center';
-        ctx.fillText('♪' + n.midis.length, x + nw / 2, y + 4);
+        ctx.fillText('♪' + n.midis.length, labelX, labelY);
       }
     }
 
@@ -232,7 +281,7 @@ class Minigame {
     const capR = Math.min(22, laneW * 0.36);
     for (let i = 0; i < this.LANES; i++) {
       const cx = laneW * i + laneW / 2;
-      const cy = this.hitY + 45;
+      const cy = this.hitY + (circles ? 58 : 45);
       ctx.beginPath();
       ctx.arc(cx, cy, capR, 0, Math.PI * 2);
       ctx.fillStyle = this.laneHeld[i] ? this.LANE_COLORS[i] : 'rgba(34,34,47,0.9)';

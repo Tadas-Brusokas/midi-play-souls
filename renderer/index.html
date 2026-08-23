@@ -106,7 +106,14 @@
 
   <div id="mgSettings" hidden>
     <div class="mg-settings-box">
-      <div class="mg-msg-title">Guitar keys</div>
+      <div class="mg-msg-title">Guitar options</div>
+      <div class="mg-style-row">
+        <label for="mgStyle">Note style</label>
+        <select id="mgStyle" title="How falling notes are drawn">
+          <option value="bars">▬ Bars</option>
+          <option value="circles">⭕ Circles (align onto the ring)</option>
+        </select>
+      </div>
       <div class="mg-msg-line dim">Click a lane, then press the key you want for it</div>
       <div id="mgBindRow"></div>
       <div class="mg-msg-buttons">

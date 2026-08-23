@@ -58,6 +58,7 @@ Tick **🎸 Guitar mode** (bottom bar) and playing a song opens a rhythm minigam
 
 - Notes fall down **4–8 lanes** (pick the difficulty in the *keys* dropdown); defaults are home-row layouts (4K = `D F J K`, up to 8K = `A S D F J K L ;`)
 - Rebind any lane via the **⚙** button — click a lane, press the key you want; bindings are saved per difficulty
+- Two note styles in **⚙**: classic falling **bars**, or osu-style **circles** — align the falling circle onto the target ring for a perfect hit (the ring lights up while the note is hittable)
 - Hit the lane keys as notes cross the gold line
 - **On time** → the real note or chord sounds in the game (±130 ms window, ±55 ms counts as *perfect*)
 - **Stray press** (no note there) → a random wrong note plays in-game, for everyone to hear

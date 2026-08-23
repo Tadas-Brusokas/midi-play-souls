@@ -210,6 +210,14 @@ footer {
   text-align: center;
   max-width: 560px;
 }
+.mg-style-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 0 14px;
+}
+.mg-style-row label { color: var(--dim); font-size: 13px; }
 #mgBindRow {
   display: flex;
   gap: 8px;
